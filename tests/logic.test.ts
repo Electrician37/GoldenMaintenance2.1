@@ -1,0 +1,21 @@
+import assert from 'node:assert';
+import { components, faults, equipment } from '../src/catalog.ts';
+import { DAY, generateDue, isRepeated, ltr, nextDue, westernDigits } from '../src/logic.ts';
+
+assert.equal(equipment.length, 72);
+assert.equal(components.length, 402);
+assert.equal(new Set(components.map((c) => c.code)).size, components.length);
+assert.ok(components.some((c) => c.code === 'CH3-EV2-F4'));
+assert.ok(['PNL-CTL', 'DOCK-HYD', 'CH1-EV1-F1', 'WAT-P1', 'CH1-AR1-EVD'].every((x) => components.some((c) => c.code === x)));
+assert.ok(components.every((c) => faults[c.kind]?.length));
+const now = 1_800_000_000_000;
+const task = (fault: string, age: number) => ({ fault, createdAt: now - age * DAY, preventive: false }) as never;
+assert.ok(isRepeated([task('a', 1), task('A ', 20)], now));
+assert.ok(!isRepeated([task('a', 1), task('a', 200)], now));
+assert.equal(nextDue(now - 25 * DAY, 10, now), now + 5 * DAY);
+assert.equal(westernDigits('\u0661\u0662\u066B\u0665'), '12.5');
+assert.equal(ltr('CH1'), '\u2066CH1\u2069');
+const made = generateDue([], [{ id: 'p', componentCode: 'CH1-TS', title: 'x', days: 30, next: now - 1, active: true }], now, 'S')!;
+assert.equal(made.tasks.length, 1);
+assert.equal(generateDue(made.tasks, made.plans, now, 'S'), null);
+console.log('logic tests passed');
